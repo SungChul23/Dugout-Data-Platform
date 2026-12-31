@@ -7,8 +7,8 @@
 > **"관중석이 아닌, 더그아웃의 시선으로."**  
 > 10개 구단 모든 데이터의 중심. 실시간 트래킹부터 미래 성적 예측까지, 야구를 꿰뚫는 새로운 시각.
 
-🌐 **서비스 바로가기** : [dugout.cloud](https://dugout.cloud)  
-📄 **API 문서 (Swagger)** : [dugout.cloud/swagger-ui/index.html](https://dugout.cloud/swagger-ui/index.html)
+🌐 **서비스 바로가기** : [dugout27.cloud](https://dugout27.cloud)  
+☁️ **현재 운영 구성** : 2026 시즌이 끝나 데이터를 고정하고, 상시 서버 없이 다시 띄웠습니다. 코드는 [dugout-infra](dugout-infra/)에 있습니다.
 
 </div>
 
