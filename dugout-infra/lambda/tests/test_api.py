@@ -118,19 +118,18 @@ def test_report_is_made_once_then_reused(bedrock):
 
 def test_pitcher_and_fa_reports(bedrock, monkeypatch):
     monkeypatch.setitem(config.CAPS, "report", 9)
-    fake = bedrock("투수", "FA")
+    fake = bedrock("투수")
     text = report("prediction", "200")[1]["report"]
     assert text.startswith("## 2026년 엘리트 투수가 될 확률 45.6%, 같은 보직에서 상위권") and "80명 중 3위" in text
     assert "FIP가 ERA보다 0.20 높습니다" in text and "종합 평" not in text  # 쓸 문장이 없으면 종합 평을 뺀다
     fa = report("fa", "7")[1]["report"]
     assert fa == ("최에프 선수는 33세 포수이며, 현재 FA 등급은 A입니다.\n\n"
                   "FA 지표는 100점 만점입니다. 공격은 80.0점입니다. 수비는 70.0점입니다. 기여도는 75.0점입니다.")
-    assert "- 공격 점수: 80.0점" in fake.calls[1]["messages"][0]["content"][0]["text"]
+    assert len(fake.calls) == 1  # FA는 AI를 부르지 않는다
 
 
 HIT = ({"타율": "down", "홈런": "same", "OPS": "up"},
        {"타율": {"up": ["G(출전 경기 수)"], "down": ["MH(멀티히트 생산력)"]}, "홈런": {"up": ["MH(멀티히트 생산력)"], "down": []}})
-FA = ({"공격": "down", "수비": "same", "기여도": "up"}, {})
 PITCH = ({}, {"확률": {"up": ["WHIP(이닝당 출루 허용률)"], "down": ["BK(보크)"]}})
 
 
@@ -147,14 +146,10 @@ PITCH = ({}, {"확률": {"up": ["WHIP(이닝당 출루 허용률)"], "down": ["B
     (False, HIT, "타율은 0.219로 낮아지는 예측입니다."),
     (True, PITCH, "확률을 올린 지표는 WHIP(이닝당 출루 허용률)입니다."),
     (False, PITCH, "WHIP(이닝당 출루 허용률)는 출루자를 효율적으로 줄이는 능력을 보여 줍니다."),
+    (True, PITCH, "BK(보크)는 확률을 내립니다."),
+    (False, PITCH, "BK(보크)는 확률을 올립니다."),
     (False, PITCH, "확률은 높은 편입니다."),
     (True, PITCH, "같은 보직에서는 하위권입니다."),
-    (True, FA, "공격 점수는 0.231점으로 이전 시즌 평균보다 낮습니다."),
-    (False, FA, "공격과 수비 모두에서 기여가 이전 시즌들보다 개선되었습니다."),
-    (True, ({"안정성": "up"}, {}), "안정성 점수는 이전 시즌 평균보다 높습니다."),
-    (False, FA, "B등급의 선발 투수입니다."),
-    (False, FA, "구위는 공을 빠르게 던지는 능력입니다."),
-    (False, FA, "수비 점수는 이전 시즌 평균보다 높습니다."),
 ])
 def test_summary_sentences_must_match_the_data(ok, check, sentence):
     assert reports.agrees(sentence, ["타율: 2025년 0.231, 2026년 예측 0.218, 하락"], check) is ok
@@ -167,11 +162,10 @@ def test_comparisons_are_computed_in_code():
     c = sqlite3.connect(config.DB_PATH)
     c.execute("INSERT INTO master_fa VALUES ('700', ?)", [json.dumps({"history": past})])
     c.commit()
-    name, body, facts, (ways, _) = reports.fa_report("7")
+    body = reports.fa_report("7")
     assert "이전 시즌 등급은 A등급 1번, B등급 1번이었습니다." in body
     assert "공격은 80.0점으로 이전 2시즌 평균 54.5점보다 높고, 이번을 포함한 3시즌 가운데 가장 높은 점수입니다." in body
     assert "수비는 70.0점으로 이전 2시즌 평균 71.3점과 비슷하고, 이번을 포함한 3시즌 가운데 가장 낮은 점수" in body
-    assert ways == {"공격": "up", "수비": "same", "기여도": "up"}
     shap = {"top_positive": [{"feature": "HR", "value": 6.0, "shap": .2}, {"feature": "SO_rate", "value": .284, "shap": .3},
                              {"feature": "XR", "value": 1.0, "shap": -.1}],
             "top_negative": [{"feature": "ERA", "value": 0.0, "shap": -.4}, {"feature": "ERA_trend", "value": -.2, "shap": -.1}]}

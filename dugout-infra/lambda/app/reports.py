@@ -18,14 +18,15 @@ class NoEvidence(Exception):
 
 
 # 수치, 높고 낮음, 요인은 코드가 쓰고 AI는 종합 평만 쓴다. AI에게 해석까지 맡기면 숫자를 반대로 읽을 때가 있다.
+KIND = "prediction-v2"  # 리포트를 쓰는 방식을 바꾸면 번호를 올린다. 전에 저장한 리포트를 다시 쓰지 않는다
 UP, DOWN, SAME = "up", "down", "same"
-WORDS = {UP: re.compile("높|오르|오른|올라|올리|올린|올렸|상승|늘|증가|많"),
-         DOWN: re.compile("낮|내리|내린|내려|내렸|하락|떨어|줄|감소|적은|적어|적습"),
+WORDS = {UP: re.compile("높|오르|오른|올라|올리|올린|올립|올렸|상승|늘|증가|많"),
+         DOWN: re.compile("낮|내리|내린|내립|내려|내렸|하락|떨어|줄|감소|적은|적어|적습"),
          SAME: re.compile("그대로|유지|같은 ?수준|비슷")}
 # 데이터로 확인할 수 없는 평가와 이유
 JUDGE = re.compile("리그|평균|다른|상대적|뛰어|탁월|우수|압도|최고|최저|강력|강점|약점|효율|능력|실력|기량|제한|보장|통제|잠재|성장|도약"
                    "|개선|향상|안정|불안|부진|위험|리스크|우려|부담|좋|나쁘|나쁜|훌륭|수비|부상|컨디션|노력|훈련|때문|덕분|원인|가능성"
-                   "|보완|필요|전술|역할|긍정|부정|기대|보다|뜻|의미|등급|포지션|선발|불펜|구원|마무리")
+                   "|보완|필요|전술|역할|긍정|부정|기대|보다|뜻|의미")
 
 
 def _factors(shap, kor):
@@ -76,7 +77,7 @@ def hitter_report(p, y, shap):
         change = "2025년과 같은 수준을 유지하는 예측입니다." if way == SAME else f"2025년 {n(was)}에서 {n(abs(now - was))} {verb} 예측입니다."
         inside = " 안에 있습니다" if low <= was <= high else "보다 낮습니다" if was < low else "보다 높습니다"
         lines.append(f"- **{name}{josa} {n(now)}**{_ro(n(now))[len(n(now)):]}, {change} 예측 범위는 {n(low)}에서 {n(high)}까지이고 2025년 기록은 이 범위{inside}.")
-        facts.append(f"{name}: 2025년 {n(was)}, 2026년 예측 {n(now)}, {noun}")
+        facts.append(f"{name}: 2025년 {n(was)}, 2026년 예측 {n(now)}, {verb or noun} 예측")
     found = {n: _factors(shap.get(k, {}), metrics.KOR) for k, n in (("avg", "타율"), ("hr", "홈런"))}
     effects = {"타율": lambda x: f", 타율 예측 {x:+.3f}", "홈런": lambda x: f", 홈런 예측 {x:+.1f}개"}
     part = {way: [b for n in found for b in _bullets(found[n][way][:3], effects[n]) if not re.search(r"[+-]0\.0+개?$", b)] for way in (UP, DOWN)}
@@ -123,7 +124,7 @@ def agrees(sentence, facts, check):
             named.add(n)
             rest = rest.replace(n, " ")
     targets = [t for t in factors if t in rest] or list(factors)
-    if JUDGE.search(re.sub("|".join(["2025년보다", "이전 시즌들?의? 평균(보다)?", *ways]), "", rest)) or re.search("[A-Z]", re.sub("OPS|KBO", "", rest)):
+    if JUDGE.search(re.sub("|".join(["2025년보다", *ways]), "", rest)) or re.search("[A-Z]", re.sub("OPS|KBO", "", rest)):
         return False  # 적힌 이름 그대로 쓰지 않은 지표도 걸린다
     said = {w for w in WORDS if WORDS[w].search(rest)}
     if named:
@@ -168,14 +169,12 @@ FA_LABELS = {
     "타자": (("공격", "stat_offense", "stat_offense"), ("수비", "stat_defense", "stat_defense"),
            ("기여도", "stat_contribution", "stat_contribution")),
 }
-
-
 POSITIONS = {"P": "투수", "C": "포수", "1B": "1루수", "2B": "2루수", "3B": "3루수", "SS": "유격수",
              "LF": "좌익수", "CF": "중견수", "RF": "우익수", "DH": "지명타자"}
 
 
 def fa_report(fa_id):
-    """(이름, 본문, 종합 평 재료, 확인표)"""
+    """등급과 점수 비교뿐이라 AI를 부르지 않는다. AI에게 맡기면 같은 말을 되풀이하거나 용어를 지어낸다."""
     p = db.one("SELECT * FROM fa_market WHERE id = ? AND is_fa_target = 1", fa_id)
     if not p:
         raise NotFound
@@ -185,32 +184,31 @@ def fa_report(fa_id):
     grades = [h["grade"] for h in past]
     if grades:
         intro += " 이전 시즌 등급은 " + ", ".join(f"{g}등급 {grades.count(g)}번" for g in sorted(set(grades))) + "이었습니다."
-    lines, facts, ways = [], [], {}
+    lines = []
     for label, now_key, past_key in FA_LABELS["투수" if p["position_type"] == "투수" else "타자"]:
         now, old = p[now_key], [h[past_key] for h in past if h.get(past_key) is not None]
         topic = label + ("은" if label in ("공격", "안정성") else "는")
         if not old:
             lines.append(f"{topic} {now:.1f}점입니다.")
-            facts.append(f"{label} 점수: {now:.1f}점")
             continue
         avg, rank = sum(old) / len(old), 1 + sum(o > now for o in old)
-        way = ways[label] = SAME if abs(now - avg) < 2 else UP if now > avg else DOWN
-        word = {UP: "보다 높고", DOWN: "보다 낮고", SAME: "과 비슷하고"}[way]
+        word = "과 비슷하고" if abs(now - avg) < 2 else "보다 높고" if now > avg else "보다 낮고"
         place = "가장 높은" if rank == 1 else "가장 낮은" if rank == len(old) + 1 else f"{rank}번째로 높은"
         lines.append(f"{topic} {now:.1f}점으로 이전 {len(old)}시즌 평균 {avg:.1f}점{word}, 이번을 포함한 {len(old) + 1}시즌 가운데 {place} 점수입니다.")
-        facts.append(f"{label} 점수: {now:.1f}점, 이전 시즌 평균 {avg:.1f}점, 평균{ {UP: '보다 높음', DOWN: '보다 낮음', SAME: '과 비슷함'}[way]}")
-    return p["player_name"], intro + "\n\n" + " ".join(["FA 지표는 100점 만점입니다."] + lines), facts, (ways, {})
+    return intro + "\n\n" + " ".join(["FA 지표는 100점 만점입니다."] + lines)
 
 
 def get(kind, key):
-    saved = store.get_report(kind, key)
+    if kind == "fa":
+        return fa_report(key)
+    saved = store.get_report(KIND, key)
     if saved:
         return saved
-    name, body, facts, check = (prediction_report if kind == "prediction" else fa_report)(key)
+    name, body, facts, check = prediction_report(key)
     if not store.take("report"):
         raise CapReached
     text, model = comment(name, facts, check)
     if text:
-        body += "\n\n" + ("### 4. 종합 평\n\n" if kind == "prediction" else "") + text
-    store.save_report(kind, key, body, model)
+        body += "\n\n### 4. 종합 평\n\n" + text
+    store.save_report(KIND, key, body, model)
     return body
