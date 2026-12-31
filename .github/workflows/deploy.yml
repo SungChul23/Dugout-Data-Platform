@@ -1,8 +1,8 @@
 name: Dugout Backend CI/CD
 
+# 옛 EC2 서버는 내렸다. main에 push해도 배포하지 않고, 필요할 때만 Actions 화면에서 직접 실행한다.
 on:
-  push:
-    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
