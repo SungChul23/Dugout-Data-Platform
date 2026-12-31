@@ -18,7 +18,7 @@ class NoEvidence(Exception):
 
 
 # 수치, 높고 낮음, 요인은 코드가 쓰고 AI는 종합 평만 쓴다. AI에게 해석까지 맡기면 숫자를 반대로 읽을 때가 있다.
-KIND = "prediction-v3"  # 리포트를 쓰는 방식을 바꾸면 번호를 올린다. 전에 저장한 리포트를 다시 쓰지 않는다
+KIND = "prediction-v4"  # 리포트를 쓰는 방식을 바꾸면 번호를 올린다. 전에 저장한 리포트를 다시 쓰지 않는다
 UP, DOWN, SAME = "up", "down", "same"
 WORDS = {UP: re.compile("높|오르|오른|올라|올리|올린|올립|올렸|상승|늘|증가|많"),
          DOWN: re.compile("낮|내리|내린|내립|내려|내렸|하락|떨어|줄|감소|적은|적어|적습"),
@@ -190,7 +190,7 @@ def fa_report(fa_id):
         intro += " 이전 시즌 등급은 " + ", ".join(f"{g}등급 {grades.count(g)}번" for g in sorted(set(grades))) + "이었습니다."
     lines = []
     for label, now_key, past_key in FA_LABELS["투수" if p["position_type"] == "투수" else "타자"]:
-        now, old = p[now_key], [h[past_key] for h in past if h.get(past_key) is not None]
+        now, old = p[now_key] + 1e-9, [h[past_key] for h in past if h.get(past_key) is not None]  # 화면처럼 63.25를 63.3으로 올린다
         topic = label + ("은" if label in ("공격", "안정성") else "는")
         if not old:
             lines.append(f"{topic} {now:.1f}점입니다.")
