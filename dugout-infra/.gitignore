@@ -1,0 +1,12 @@
+export/source/
+*.zip
+.terraform/
+*.tfstate*
+*.tfvars
+backend.hcl
+*.tfplan
+.build/
+lambda/data/
+__pycache__/
+.pytest_cache/
+.venv/
