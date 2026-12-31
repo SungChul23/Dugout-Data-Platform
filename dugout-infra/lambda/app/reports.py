@@ -1,6 +1,7 @@
 """AI 리포트. 처음 요청할 때 만들어 저장하고, 다음부터는 저장한 것을 준다."""
 import json
 import re
+from decimal import ROUND_HALF_UP, Decimal
 
 from . import db, llm, metrics, prompts, store
 
@@ -177,6 +178,11 @@ POSITIONS = {"P": "투수", "C": "포수", "1B": "1루수", "2B": "2루수", "3B
              "LF": "좌익수", "CF": "중견수", "RF": "우익수", "DH": "지명타자"}
 
 
+def _point(v):
+    """화면의 toFixed(1)과 같은 반올림. 파이썬 기본 반올림은 63.25를 63.2로 내린다."""
+    return Decimal(v).quantize(Decimal("0.1"), ROUND_HALF_UP)
+
+
 def fa_report(fa_id):
     """등급과 점수 비교뿐이라 AI를 부르지 않는다. AI에게 맡기면 같은 말을 되풀이하거나 용어를 지어낸다."""
     p = db.one("SELECT * FROM fa_market WHERE id = ? AND is_fa_target = 1", fa_id)
@@ -190,15 +196,15 @@ def fa_report(fa_id):
         intro += " 이전 시즌 등급은 " + ", ".join(f"{g}등급 {grades.count(g)}번" for g in sorted(set(grades))) + "이었습니다."
     lines = []
     for label, now_key, past_key in FA_LABELS["투수" if p["position_type"] == "투수" else "타자"]:
-        now, old = p[now_key] + 1e-9, [h[past_key] for h in past if h.get(past_key) is not None]  # 화면처럼 63.25를 63.3으로 올린다
+        now, old = p[now_key], [h[past_key] for h in past if h.get(past_key) is not None]
         topic = label + ("은" if label in ("공격", "안정성") else "는")
         if not old:
-            lines.append(f"{topic} {now:.1f}점입니다.")
+            lines.append(f"{topic} {_point(now)}점입니다.")
             continue
         avg, rank = sum(old) / len(old), 1 + sum(o > now for o in old)
         word = "과 비슷하고" if abs(now - avg) < 2 else "보다 높고" if now > avg else "보다 낮고"
         place = "가장 높은" if rank == 1 else "가장 낮은" if rank == len(old) + 1 else f"{rank}번째로 높은"
-        lines.append(f"{topic} {now:.1f}점으로 이전 {len(old)}시즌 평균 {avg:.1f}점{word}, 이번을 포함한 {len(old) + 1}시즌 가운데 {place} 점수입니다.")
+        lines.append(f"{topic} {_point(now)}점으로 이전 {len(old)}시즌 평균 {avg:.1f}점{word}, 이번을 포함한 {len(old) + 1}시즌 가운데 {place} 점수입니다.")
     return intro + "\n\n" + " ".join(["FA 지표는 100점 만점입니다."] + lines)
 
 

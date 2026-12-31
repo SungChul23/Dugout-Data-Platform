@@ -179,6 +179,10 @@ def test_comparisons_are_computed_in_code():
     assert recommend.compare([t, u]) == ["후보 2팀 중 1위인 지표: 홈런 233개", "후보 2팀 중 1위인 지표: OPS 0.862"]
 
 
+def test_fa_points_round_like_the_screen():
+    assert [str(reports._point(v)) for v in (63.25, 64.85, 80)] == ["63.3", "64.8", "80.0"]
+
+
 def test_report_errors(bedrock):
     bedrock(DENIED, DENIED)
     assert report("prediction", "999")[0] == 404
