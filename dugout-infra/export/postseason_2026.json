@@ -1,0 +1,34 @@
+{
+  "sources": [
+    "https://en.wikipedia.org/wiki/2026_KBO_League_season",
+    "https://www.khan.co.kr/article/202610142226001",
+    "https://amp.seoul.co.kr/seoul/20261018500106",
+    "https://www.hankookilbo.com/news/article/A2026102021220004622",
+    "https://www.mt.co.kr/sports/2026/10/26/2026102622234021015",
+    "https://biz.heraldcorp.com/article/10916800",
+    "https://www.econovill.com/news/articleView.html?idxno=755396",
+    "https://www.mediapen.com/news/view/1134203",
+    "https://bread-news.com/2026-korean-series-schedule-broadcast/",
+    "https://www.mediapen.com/news/view/1136064"
+  ],
+  "WILD_CARD": {
+    "higher": 3, "lower": 2, "mvp": null,
+    "games": [["2026-10-14", 4, 1, "오스틴 결승 2점 홈런"]],
+    "points": ["LG가 1차전에서 이겨 준플레이오프에 올랐습니다.", "오스틴이 1회말 선제 2점 홈런을 쳤고, 이 홈런이 결승타가 됐습니다."]
+  },
+  "SEMI_PLAYOFF": {
+    "higher": 5, "lower": 3, "mvp": "김도영",
+    "games": [["2026-10-17", 5, 1, "김도영 홈런 2개"], ["2026-10-18", 6, 3, null], ["2026-10-20", 13, 1, "김도영 만루 홈런"]],
+    "points": ["KIA가 3연승으로 플레이오프에 올랐습니다.", "3차전 2회에만 7점을 냈고 김도영이 만루 홈런을 쳤습니다.", "김도영이 기자단 투표 97표 중 84표로 시리즈 MVP에 뽑혔습니다."]
+  },
+  "PLAYOFF": {
+    "higher": 1, "lower": 5, "mvp": "후라도",
+    "games": [["2026-10-26", 1, 5, null], ["2026-10-27", 8, 3, null], ["2026-10-29", 6, 4, null], ["2026-10-30", 2, 4, null], ["2026-11-01", 6, 1, "후라도 7이닝 1실점"]],
+    "points": ["삼성이 3승 2패로 2년 만에 한국시리즈에 올랐습니다.", "5차전에서 후라도가 7이닝 1실점, 김지찬이 3안타 3타점을 기록했습니다.", "후라도가 기자단 투표 79표 중 47표로 시리즈 MVP에 뽑혔습니다."]
+  },
+  "KOREAN_SERIES": {
+    "higher": 10, "lower": 1, "mvp": "구자욱",
+    "games": [["2026-11-03", 8, 7, null], ["2026-11-04", 2, 3, "연장 12회"], ["2026-11-06", 1, 5, null], ["2026-11-07", 5, 10, null], ["2026-11-08", 1, 12, "원태인 5이닝 1실점"]],
+    "points": ["삼성이 1패 뒤 4연승으로 12년 만에 우승했습니다. 통산 9번째 우승입니다.", "5차전에서 원태인이 5이닝 1실점으로 승리 투수가 됐습니다.", "구자욱이 타율 0.500(20타수 10안타), 6타점으로 시리즈 MVP에 뽑혔습니다."]
+  }
+}
