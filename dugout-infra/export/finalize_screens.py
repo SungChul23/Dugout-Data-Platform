@@ -23,13 +23,12 @@ save = lambda name, data: (out / f"{name}.json").write_text(json.dumps(data, ens
 shutil.rmtree(out, ignore_errors=True)
 shutil.copytree(raw, out)
 
-# 아직 없는 AI 리포트는 null로 두고, 화면이 처음 열릴 때 API에 요청한다
+# 예전에 AI가 쓴 리포트에는 틀린 내용이 있어 뺀다. 화면은 API가 주는 리포트만 쓴다
 for folder, key in (("prediction", "aiReport"), ("fa-detail", "aiFeedback")):
     for f in (out / folder).glob("*.json"):
         data = json.loads(f.read_text("utf-8"))
-        if data[key] == PENDING:
-            data[key] = None
-            save(f"{folder}/{f.stem}", data)
+        del data[key]
+        save(f"{folder}/{f.stem}", data)
 
 ranking = load("ranking")
 last = max(r["rankingDate"] for r in ranking)
