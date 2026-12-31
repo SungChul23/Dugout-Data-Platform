@@ -148,6 +148,9 @@ PITCH = ({}, {"확률": {"up": ["WHIP(이닝당 출루 허용률)"], "down": ["B
     (False, PITCH, "WHIP(이닝당 출루 허용률)는 출루자를 효율적으로 줄이는 능력을 보여 줍니다."),
     (True, PITCH, "BK(보크)는 확률을 내립니다."),
     (False, PITCH, "BK(보크)는 확률을 올립니다."),
+    (False, PITCH, "WHIP(이닝당 출루 허용률)이 높아지면서 확률이 올랐습니다."),
+    (False, PITCH, "WHIP(이닝당 출루 허용률)이 줄어들며 확률을 올렸습니다."),
+    (False, PITCH, "BK(보크) 지표가 확률을 줄어듭니다."),
     (False, PITCH, "확률은 높은 편입니다."),
     (True, PITCH, "같은 보직에서는 하위권입니다."),
 ])

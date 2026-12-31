@@ -18,11 +18,14 @@ class NoEvidence(Exception):
 
 
 # 수치, 높고 낮음, 요인은 코드가 쓰고 AI는 종합 평만 쓴다. AI에게 해석까지 맡기면 숫자를 반대로 읽을 때가 있다.
-KIND = "prediction-v2"  # 리포트를 쓰는 방식을 바꾸면 번호를 올린다. 전에 저장한 리포트를 다시 쓰지 않는다
+KIND = "prediction-v3"  # 리포트를 쓰는 방식을 바꾸면 번호를 올린다. 전에 저장한 리포트를 다시 쓰지 않는다
 UP, DOWN, SAME = "up", "down", "same"
 WORDS = {UP: re.compile("높|오르|오른|올라|올리|올린|올립|올렸|상승|늘|증가|많"),
          DOWN: re.compile("낮|내리|내린|내립|내려|내렸|하락|떨어|줄|감소|적은|적어|적습"),
          SAME: re.compile("그대로|유지|같은 ?수준|비슷")}
+# 지표 이름이 나오는 문장은 '올린, 내린'만 쓸 수 있다. 다른 말을 쓰면 지표 자체가 오르내렸다는 틀린 글이 되기 쉽다
+MOVED = {UP: re.compile("올리|올린|올립|올렸"), DOWN: re.compile("내리|내린|내립|내렸")}
+CHANGED = re.compile("높|낮|늘|줄|증가|감소|상승|하락|오르|오른|올라|올랐|떨어|내려|많|적[은어습]|커[지졌]|작아|면서")
 # 데이터로 확인할 수 없는 평가와 이유
 JUDGE = re.compile("리그|평균|다른|상대적|뛰어|탁월|우수|압도|최고|최저|강력|강점|약점|효율|능력|실력|기량|제한|보장|통제|잠재|성장|도약"
                    "|개선|향상|안정|불안|부진|위험|리스크|우려|부담|좋|나쁘|나쁜|훌륭|수비|부상|컨디션|노력|훈련|때문|덕분|원인|가능성"
@@ -126,10 +129,11 @@ def agrees(sentence, facts, check):
     targets = [t for t in factors if t in rest] or list(factors)
     if JUDGE.search(re.sub("|".join(["2025년보다", *ways]), "", rest)) or re.search("[A-Z]", re.sub("OPS|KBO", "", rest)):
         return False  # 적힌 이름 그대로 쓰지 않은 지표도 걸린다
-    said = {w for w in WORDS if WORDS[w].search(rest)}
     if named:
+        said = {w for w in MOVED if MOVED[w].search(rest)}
         real = {w for t in targets for w in (UP, DOWN) if named & set(factors[t][w])}
-        return len(real) == 1 and said == real
+        return len(real) == 1 and said == real and not CHANGED.search(rest)
+    said = {w for w in WORDS if WORDS[w].search(rest)}
     real = {ways[t] for t in ways if t in rest}
     return said == real and len(real) < 2 if ways else not said
 
