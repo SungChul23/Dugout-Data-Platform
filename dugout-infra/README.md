@@ -17,6 +17,12 @@
 | `export/` | 덤프를 SQLite와 화면용 JSON으로 바꾸는 스크립트 |
 | `deploy.ps1` | 프론트 빌드와 S3 업로드 |
 
+## 방문 경로 보기
+
+`terraform -chdir=service output -raw visits_url`로 나오는 링크를 열면 최근 30일 방문자 수와 들어온 경로가 나온다. 하루는 한국 시간 0시에 바뀌고, 같은 IP는 하루 한 번만 그날 처음 들어온 경로로 센다. IP와 이전 사이트의 전체 주소는 저장하지 않는다.
+
+PDF나 메신저처럼 이전 사이트를 알려 주지 않는 곳은 "직접 접속"으로 잡힌다. 구분하려면 링크 끝에 `?from=portfolio`, `?from=resume`, `?from=velog`처럼 붙인다. 쓸 수 있는 이름은 `lambda/app/sources.py`의 `TAGS`에 있다.
+
 ## 데이터 만들기
 
 덤프에는 회원 이메일과 비밀번호 해시가 있다. 덤프와 `export/source/`는 커밋하지 않는다. `build_db.py`는 정해 둔 기록 테이블만 읽는다.

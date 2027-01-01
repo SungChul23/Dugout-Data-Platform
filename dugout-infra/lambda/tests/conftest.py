@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
-os.environ.update(TABLE_NAME="t", ORIGIN_SECRET="s3cret", AWS_DEFAULT_REGION="ap-northeast-2", AWS_ACCESS_KEY_ID="x",
+os.environ.update(TABLE_NAME="t", ORIGIN_SECRET="s3cret", STATS_KEY="k3y", AWS_DEFAULT_REGION="ap-northeast-2", AWS_ACCESS_KEY_ID="x",
                   AWS_SECRET_ACCESS_KEY="x", CAP_CHAT="3", CAP_RECOMMEND="1", CAP_REPORT="1", NAVER_PARAM="/x")
 
 import boto3  # noqa: E402

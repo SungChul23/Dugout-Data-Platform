@@ -16,6 +16,7 @@ CAPS = {
 MAX_QUESTION = 300
 NAVER_PARAM = os.environ.get("NAVER_PARAM", "")
 ORIGIN_SECRET = os.environ.get("ORIGIN_SECRET", "")
+STATS_KEY = os.environ.get("STATS_KEY", "")
 
 TEAMS = {
     1: "삼성 라이온즈", 2: "두산 베어스", 3: "LG 트윈스", 4: "롯데 자이언츠", 5: "KIA 타이거즈",

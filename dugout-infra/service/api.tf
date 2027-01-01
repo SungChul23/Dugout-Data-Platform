@@ -3,6 +3,12 @@ resource "random_password" "origin" {
   special = false
 }
 
+# 방문 경로 화면을 여는 키. 링크는 terraform output -raw visits_url 로 본다
+resource "random_password" "stats" {
+  length  = 32
+  special = false
+}
+
 resource "aws_dynamodb_table" "main" {
   name         = local.name
   billing_mode = "PAY_PER_REQUEST"
@@ -59,7 +65,7 @@ data "aws_iam_policy_document" "api" {
     resources = ["${aws_cloudwatch_log_group.api.arn}:*"]
   }
   statement {
-    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]
+    actions   = ["dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]
     resources = [aws_dynamodb_table.main.arn]
   }
   statement {
@@ -108,6 +114,7 @@ resource "aws_lambda_function" "api" {
       CAP_REPORT        = var.daily_caps.report
       NAVER_PARAM       = aws_ssm_parameter.naver.name
       ORIGIN_SECRET     = random_password.origin.result
+      STATS_KEY         = random_password.stats.result
     }
   }
 
@@ -136,6 +143,7 @@ locals {
     "GET /api/v1/news",
     "POST /api/v1/visits",
     "GET /api/v1/visits/today",
+    "GET /api/v1/visits/stats",
   ]
 }
 

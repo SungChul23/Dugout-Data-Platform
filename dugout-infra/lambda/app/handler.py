@@ -5,7 +5,7 @@ import json
 import logging
 import re
 
-from . import chat, config, news, recommend, reports, store
+from . import chat, config, news, recommend, reports, sources, store
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
@@ -76,12 +76,25 @@ def do_news(event):
     return respond(200, news.get((event.get("queryStringParameters") or {}).get("team", "")))
 
 
+def do_visit(event):
+    body = read_body(event)
+    return respond(200, store.visit(client_ip(event), sources.classify(body.get("from"), body.get("referrer"))))
+
+
+def do_visit_stats(event):
+    key = event["headers"].get("x-stats-key", "")
+    if not config.STATS_KEY or not hmac.compare_digest(key.encode(), config.STATS_KEY.encode()):
+        return respond(403, {"message": "볼 수 있는 링크가 아닙니다."})
+    return respond(200, {"days": store.visit_stats()})
+
+
 ROUTES = {
     "POST /api/v1/chat": do_chat,
     "POST /api/v1/fanexperience/match-team": do_match,
     "POST /api/v1/reports/{kind}/{id}": do_report,
     "GET /api/v1/news": do_news,
-    "POST /api/v1/visits": lambda e: respond(200, store.visit(client_ip(e))),
+    "POST /api/v1/visits": do_visit,
+    "GET /api/v1/visits/stats": do_visit_stats,
     "GET /api/v1/visits/today": lambda e: respond(200, {"date": store.today(), "count": store.visits_today()}),
 }
 

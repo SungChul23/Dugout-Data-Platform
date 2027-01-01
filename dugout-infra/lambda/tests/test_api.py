@@ -5,7 +5,7 @@ import time
 import pytest
 from botocore.exceptions import ClientError
 
-from app import chat, config, db, handler, llm, metrics, news, recommend, reports, store
+from app import chat, config, db, handler, llm, metrics, news, recommend, reports, sources, store
 
 DENIED = ClientError({"Error": {"Code": "AccessDeniedException", "Message": "no"}}, "Converse")
 
@@ -213,6 +213,37 @@ def test_visits_count_each_ip_once():
         return call("POST /api/v1/visits", headers={"x-forwarded-for": f"{ip}, 130.0.0.1"})[1]["count"]
     assert [visit("1.1.1.1"), visit("1.1.1.1"), visit("2.2.2.2")] == [1, 1, 2]
     assert call("GET /api/v1/visits/today")[1]["count"] == 2
+
+
+@pytest.mark.parametrize("tag, referrer, expected", [
+    (None, "www.google.com", "google"), (None, "www.google.co.kr", "google"), (None, "velog.io", "velog"),
+    (None, "m.search.naver.com", "naver"), (None, "gemini.google.com", "ai"), ("chatgpt.com", "", "ai"),
+    ("portfolio", "www.google.com", "portfolio"), ("아무 값", "velog.io", "velog"), (None, None, "direct"),
+    (None, "dugout27.cloud", "direct"), (None, "example.com", "other"), (None, "notgoogle.com", "other"),
+    (None, "google.evil.com", "other"), ({"x": 1}, ["velog.io"], "direct"), (None, "a\nb.com", "direct"),
+])
+def test_visit_source(tag, referrer, expected):
+    assert sources.classify(tag, referrer) == expected
+
+
+def test_visit_stats_need_key_and_count_first_source():
+    def visit(ip, **body):
+        return call("POST /api/v1/visits", body, headers={"x-forwarded-for": f"{ip}, 130.0.0.1"})
+    store.table().put_item(Item={"pk": f"visit#{store.today()}", "n": 2})  # 경로를 세기 전에 온 두 명
+    visit("1.1.1.1", referrer="velog.io")
+    visit("1.1.1.1", referrer="www.google.com")
+    visit("2.2.2.2", **{"from": "resume"})
+    for key in ("", "wrong", "한글"):
+        assert call("GET /api/v1/visits/stats", headers={"x-stats-key": key})[0] == 403
+    status, body = call("GET /api/v1/visits/stats", headers={"x-stats-key": "k3y"})
+    assert status == 200 and len(body["days"]) == 30
+    assert body["days"][0] == {"date": store.today(), "count": 4, "sources": {"velog": 1, "resume": 1}}
+    assert body["days"][1]["count"] == 0
+
+
+def test_visit_stats_closed_without_configured_key(monkeypatch):
+    monkeypatch.setattr(config, "STATS_KEY", "")
+    assert call("GET /api/v1/visits/stats", headers={"x-stats-key": ""})[0] == 403
 
 
 def test_news_is_cached_and_only_for_known_teams(monkeypatch):

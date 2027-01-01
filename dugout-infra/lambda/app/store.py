@@ -84,8 +84,8 @@ def save_news(team, body):
     _put(f"news#{team}", 30 * 60, body=json.dumps(body, ensure_ascii=False))
 
 
-def visit(ip):
-    """같은 IP는 하루 한 번만 센다. IP는 날짜와 함께 해시한 값만 이틀 보관한다."""
+def visit(ip, source):
+    """같은 IP는 하루 한 번만 센다. 그날 처음 들어온 경로만 함께 센다. IP는 날짜와 함께 해시한 값만 이틀 보관한다."""
     day = today()
     key = hashlib.sha256(f"{day}|{ip}".encode()).hexdigest()
     counter = {"pk": f"visit#{day}"}
@@ -94,7 +94,8 @@ def visit(ip):
             Item={"pk": f"visitor#{day}#{key}", "ttl": int(time.time()) + 2 * 86400},
             ConditionExpression="attribute_not_exists(pk)",
         )
-        n = table().update_item(Key=counter, UpdateExpression="ADD n :one",
+        n = table().update_item(Key=counter, UpdateExpression="ADD n :one, #s :one",
+                                ExpressionAttributeNames={"#s": f"src_{source}"},
                                 ExpressionAttributeValues={":one": 1}, ReturnValues="UPDATED_NEW")["Attributes"]["n"]
     except ClientError as e:
         if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
@@ -106,3 +107,21 @@ def visit(ip):
 def visits_today():
     item = table().get_item(Key={"pk": f"visit#{today()}"}).get("Item")
     return int(item["n"]) if item else 0
+
+
+def visit_stats(days=30):
+    """최근 날짜부터 하루 방문자 수와 경로별 수. 경로를 세기 전의 방문은 sources에 들어가지 않는다."""
+    now = datetime.now(KST)
+    dates = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days)]
+    request = {table().name: {"Keys": [{"pk": f"visit#{d}"} for d in dates]}}
+    items = {}
+    while request:
+        r = table().meta.client.batch_get_item(RequestItems=request)
+        items.update({i["pk"]: i for page in r["Responses"].values() for i in page})
+        request = r.get("UnprocessedKeys")
+    out = []
+    for d in dates:
+        item = items.get(f"visit#{d}", {})
+        out.append({"date": d, "count": int(item.get("n", 0)),
+                    "sources": {k[4:]: int(v) for k, v in item.items() if k.startswith("src_")}})
+    return out
