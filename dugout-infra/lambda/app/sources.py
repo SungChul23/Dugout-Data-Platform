@@ -1,4 +1,4 @@
-"""방문자가 어디서 들어왔는지 정한다. 링크에 붙인 ?from= 값이 먼저이고, 없으면 이전 사이트 주소를 본다."""
+"""방문자가 봇인지, 어디서 들어왔는지 정한다. 링크에 붙인 ?from= 값이 먼저이고, 없으면 이전 사이트 주소를 본다."""
 import logging
 import re
 
@@ -11,9 +11,17 @@ SITES = {
     "naver.com": "naver", "daum.net": "daum", "bing.com": "bing", "kakao.com": "kakao",
     "chatgpt.com": "ai", "claude.ai": "ai", "perplexity.ai": "ai", "gemini.google.com": "ai",
 }
+# 스스로 봇이라고 밝히는 프로그램만 걸러진다. 브라우저인 척하는 봇은 화면을 움직였는지로 거른다(프론트 lib/visit.ts)
+# 네이버, 카카오톡 앱 안의 브라우저는 실제 사람이라 naver, kakao 같은 이름으로는 거르지 않는다
+BOT = re.compile(r"(?<!cu)bot\b|bot[/_;-]|crawl|spider|slurp|yeti/|scrap|headless|lighthouse|preview|facebookexternalhit|"
+                 r"python|curl/|wget|java/|okhttp|go-http-client|axios|node-fetch", re.I)
 OWN = ("dugout27.cloud", "cloudfront.net")
 HOST = re.compile(r"[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63}){1,5}")
 GOOGLE = re.compile(r"(.+\.)?google\.(com|[a-z]{2}|com?\.[a-z]{2})")
+
+
+def is_bot(user_agent):
+    return not user_agent or bool(BOT.search(user_agent))
 
 
 def _under(host, domain):

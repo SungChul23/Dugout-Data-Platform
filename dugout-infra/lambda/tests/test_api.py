@@ -7,11 +7,12 @@ from botocore.exceptions import ClientError
 
 from app import chat, config, db, handler, llm, metrics, news, recommend, reports, sources, store
 
+CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
 DENIED = ClientError({"Error": {"Code": "AccessDeniedException", "Message": "no"}}, "Converse")
 
 
 def call(route, body=None, headers=None, path=None, query=None):
-    event = {"routeKey": route, "headers": {"x-origin-secret": "s3cret", **(headers or {})}, "pathParameters": path,
+    event = {"routeKey": route, "headers": {"x-origin-secret": "s3cret", "user-agent": CHROME, **(headers or {})}, "pathParameters": path,
              "queryStringParameters": query, "requestContext": {"http": {"sourceIp": "9.9.9.9"}},
              "body": json.dumps(body) if body is not None else None}
     r = handler.handler(event, None)
@@ -213,6 +214,22 @@ def test_visits_count_each_ip_once():
         return call("POST /api/v1/visits", headers={"x-forwarded-for": f"{ip}, 130.0.0.1"})[1]["count"]
     assert [visit("1.1.1.1"), visit("1.1.1.1"), visit("2.2.2.2")] == [1, 1, 2]
     assert call("GET /api/v1/visits/today")[1]["count"] == 2
+
+
+@pytest.mark.parametrize("agent, bot", [
+    (CHROME, False), ("", True),
+    ("Mozilla/5.0 (Linux; Android 14; SM-S918N) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 KAKAOTALK 10.5.0", False),
+    ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 NAVER(inapp; search; 2000; 12.8.1)", False),
+    ("Mozilla/5.0 (Linux; Android 11; CUBOT X50) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36", False),
+    ("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", True),
+    ("Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)", True),
+    ("Mozilla/5.0 AppleWebKit/537.36 (compatible; GPTBot/1.2; +https://openai.com/gptbot)", True),
+    ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/120.0 Safari/537.36", True),
+    ("facebookexternalhit/1.1; kakaotalk-scrap/1.0", True), ("python-requests/2.32", True),
+])
+def test_bots_are_not_counted(agent, bot):
+    status, body = call("POST /api/v1/visits", {}, headers={"user-agent": agent})
+    assert (status, body["count"]) == (200, 0 if bot else 1)
 
 
 @pytest.mark.parametrize("tag, referrer, expected", [

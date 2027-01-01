@@ -77,6 +77,8 @@ def do_news(event):
 
 
 def do_visit(event):
+    if sources.is_bot(event["headers"].get("user-agent", "")):
+        return respond(200, {"date": store.today(), "count": store.visits_today()})
     body = read_body(event)
     return respond(200, store.visit(client_ip(event), sources.classify(body.get("from"), body.get("referrer"))))
 
